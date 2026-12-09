@@ -132,8 +132,8 @@
     transition:opacity .35s ease, transform .35s ease, color .2s ease;
   }
   .mpin.left .lbl{ left:auto; right:15px; transform:translateX(4px); }
-  /* 地点の名前は、ある程度拡大したときに出る(重なって読みにくくなるのを避けるため)。ピンに触れたとき・選んだときは、いつでも出る */
-  #stage.labels-on .mpin .lbl, .mpin:hover .lbl, .mpin:focus-visible .lbl, .mpin.active .lbl{ opacity:1; transform:none; }
+  /* 地点の名前はふだん隠し、ピンにカーソルを合わせたとき・選んだときだけ出す */
+  .mpin:hover .lbl, .mpin:focus-visible .lbl, .mpin.active .lbl{ opacity:1; transform:none; }
   .mpin:hover .dot, .mpin:focus-visible .dot, .mpin.active .dot{ transform:scale(1.4); }
   .mpin:hover .ring, .mpin:focus-visible .ring, .mpin.active .ring{ transform:scale(1.35); opacity:.9; border-width:2px; }
   .mpin:hover .lbl, .mpin.active .lbl{ color:var(--ink); }

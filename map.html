@@ -200,7 +200,7 @@
 
   /* ---------- Japan: prefecture borders ---------- */
   .pref{
-    fill:none; stroke:var(--teal-deep); stroke-width:var(--sw2, 1); stroke-opacity:.58;
+    fill:none; stroke:var(--teal-deep); stroke-width:var(--sw2, 1); stroke-opacity:.32;
     stroke-linecap:round; stroke-linejoin:round;
     opacity:0; animation:fadein 1.3s ease 3s forwards;
   }
@@ -209,6 +209,8 @@
   #trips{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
   .trip{ transition:opacity .35s ease; }
   #trips.has-sel .trip:not(.sel){ opacity:.25; }
+  /* 旅の軌跡(線)はふだん隠し、駅の点だけ出す。駅の点をクリックしてその旅を選んだときに線が出る */
+  .trip:not(.sel) .leg{ display:none; }
   .trip .base{ fill:none; stroke:var(--indigo); stroke-width:2.2; opacity:.6; stroke-linecap:butt; }
   .trip .tick{ fill:none; stroke:var(--paper-deep); stroke-width:1.1; stroke-dasharray:4 4; }
   .trip .line{ fill:none; stroke:var(--indigo); stroke-linecap:round; opacity:.65; }
@@ -234,6 +236,7 @@
   }
   #stage.panel-open .mpin{ opacity:.3; transition:opacity .3s ease; }
   #stage.panel-open .mpin:hover{ opacity:1; }
+  #stage.over-stn{ cursor:pointer; }
   #tripDot{ fill:var(--teal-deep); stroke:var(--paper); stroke-width:2; }
 
   /* ---------- trip panel ---------- */
@@ -316,12 +319,16 @@
   }
   .spin:hover .sd, .spin:focus-visible .sd{ transform:scale(1.55); background:var(--ink); }
   .spin .sprev{
-    position:absolute; left:0; bottom:14px; width:104px; aspect-ratio:4/3; transform:translateX(-50%);
+    position:absolute; left:0; bottom:14px; width:208px; aspect-ratio:4/3; transform:translateX(-50%);
     border:2px solid var(--paper); box-shadow:0 2px 10px rgba(40,39,34,.25); background:var(--paper-deep);
     opacity:0; pointer-events:none; overflow:hidden; transition:opacity .2s ease;
   }
   .spin .sprev img, .spin .sprev video{ width:100%; height:100%; object-fit:cover; display:block; }
   .spin:hover .sprev, .spin:focus-visible .sprev{ opacity:1; }
+  /* 写真を出している間は、景色の層を地点のピンより手前に出して、写真がピンに隠れないようにする */
+  #pins{ z-index:2; }
+  #scenePins:has(.spin:hover, .spin:focus-visible){ z-index:3; }
+  .spin:hover, .spin:focus-visible{ z-index:1; }
   .sv-card{ width:min(760px,100%); }
   .sv-media img, .sv-media video{ display:block; width:100%; max-height:68vh; object-fit:contain; background:#111; }
   .sv-meta{ padding:14px 22px 18px; }
@@ -1536,7 +1543,14 @@ stage.addEventListener('pointerdown', e => {
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; }
 });
 stage.addEventListener('pointermove', e => {
-  const p = ptrs.get(e.pointerId); if (!p) return;
+  const p = ptrs.get(e.pointerId);
+  if (!p) {                                   // ボタンを押していないとき: 旅の駅の上ならカーソルを指の形にする
+    if (e.pointerType === 'mouse' && !tripEdit && !addMode && !e.target.closest('.ui, .mpin, .mcl, .spin')) {
+      const rect = stage.getBoundingClientRect(), tr = hitTrip(e.clientX - rect.left, e.clientY - rect.top);
+      stage.classList.toggle('over-stn', !!tr && tr !== selectedTrip);
+    }
+    return;
+  }
   const rect = stage.getBoundingClientRect();
   if (ptrs.size === 1) {
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -2224,6 +2238,11 @@ function hitTrip(sx, sy) {
   tripList().forEach(t => {
     if (!t._g || t === draft) return;
     const pts = t.stops.map(s => ({ x: s._w[0] * k + tx, y: s._w[1] * k + ty }));
+    // 選ばれていない旅は線を隠しているので、駅の点だけで当たりを判定する
+    if (t !== selectedTrip) {
+      pts.forEach(q => { const d = Math.hypot(sx - q.x, sy - q.y); if (d < bd) { bd = d; best = t; } });
+      return;
+    }
     for (let j = 0; j < pts.length - 1; j++) {
       const mode = t.stops[j+1].mode;
       let prev = pts[j], d = 1e9;
